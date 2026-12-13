@@ -14,6 +14,7 @@ import Sublimation from './components/Sublimation.jsx';
 import Communications from './components/Communications.jsx';
 import SquadDialog from './components/SquadDialog.jsx';
 import HotkeysDialog from './components/HotkeysDialog.jsx';
+import LegalDialog from './components/LegalDialog.jsx';
 import initializeTerminal from '../js/app.js';
 import createCmsRuntime from './cms.js';
 import initTextGlitches from './glitchWords.js';
@@ -98,10 +99,23 @@ function App() {
           <Squad />
           <Sublimation />
           <Communications />
+          <footer className="terminal-footer">
+            <button
+              type="button"
+              className="legal-trigger-btn"
+              id="legal-credits-btn"
+              aria-haspopup="dialog"
+              aria-controls="legal-modal"
+              onClick={() => window.openLegalModal()}
+            >
+              [ © LEGAL // CREDITS ]
+            </button>
+          </footer>
         </div>
       </main>
       <SquadDialog />
       <HotkeysDialog />
+      <LegalDialog />
     </>
   );
 }

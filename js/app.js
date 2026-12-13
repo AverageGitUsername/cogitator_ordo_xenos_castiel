@@ -944,6 +944,8 @@ export default function initializeTerminal(cms) {
   var _lastFocusBeforeHotkeys = null;
 
   window.openHotkeysModal = function () {
+    var legal = document.getElementById('legal-modal');
+    if (legal && legal.classList.contains('active')) legal.classList.remove('active');
     var modal = document.getElementById('hotkeys-modal');
     if (!modal) return;
     _lastFocusBeforeHotkeys = document.activeElement;
@@ -964,6 +966,35 @@ export default function initializeTerminal(cms) {
       _lastFocusBeforeHotkeys.focus({ preventScroll: true });
     }
     _lastFocusBeforeHotkeys = null;
+  };
+
+  var _lastFocusBeforeLegal = null;
+
+  window.openLegalModal = function () {
+    var hk = document.getElementById('hotkeys-modal');
+    if (hk && hk.classList.contains('active')) hk.classList.remove('active');
+    var modal = document.getElementById('legal-modal');
+    if (!modal) return;
+    _lastFocusBeforeLegal = document.activeElement;
+    modal.classList.add('active');
+    var body = modal.querySelector('.legal-modal-body');
+    if (body) body.scrollTop = 0;
+    sfx.modalOpen();
+    requestAnimationFrame(function () {
+      var closeBtn = modal.querySelector('.modal-close');
+      if (closeBtn) closeBtn.focus({ preventScroll: true });
+    });
+  };
+
+  window.closeLegalModal = function () {
+    var modal = document.getElementById('legal-modal');
+    if (!modal || !modal.classList.contains('active')) return;
+    modal.classList.remove('active');
+    sfx.modalClose();
+    if (_lastFocusBeforeLegal && typeof _lastFocusBeforeLegal.focus === 'function') {
+      _lastFocusBeforeLegal.focus({ preventScroll: true });
+    }
+    _lastFocusBeforeLegal = null;
   };
 
   (function initKeyboardNavigation() {
@@ -1013,9 +1044,12 @@ export default function initializeTerminal(cms) {
 
     function getVisibleFocusables() {
       var scope = document;
+      var legal = document.getElementById('legal-modal');
       var hk = document.getElementById('hotkeys-modal');
       var sq = document.getElementById('squad-modal');
-      if (hk && hk.classList.contains('active')) {
+      if (legal && legal.classList.contains('active')) {
+        scope = legal;
+      } else if (hk && hk.classList.contains('active')) {
         scope = hk;
       } else if (sq && sq.classList.contains('active')) {
         scope = sq;
@@ -1025,6 +1059,10 @@ export default function initializeTerminal(cms) {
     }
 
     function getActiveScrollContainer(el) {
+      var legal = document.getElementById('legal-modal');
+      if (legal && legal.classList.contains('active')) {
+        return legal.querySelector('.legal-modal-body') || legal;
+      }
       if (el && el.closest && el.closest('.sr-body')) {
         var sr = el.closest('.sr-body');
         if (sr.scrollHeight > sr.clientHeight + 2) return sr;
@@ -1163,6 +1201,11 @@ export default function initializeTerminal(cms) {
     }
 
     function navigateBackOneLevel() {
+      var legal = document.getElementById('legal-modal');
+      if (legal && legal.classList.contains('active')) {
+        window.closeLegalModal();
+        return true;
+      }
       var hk = document.getElementById('hotkeys-modal');
       if (hk && hk.classList.contains('active')) {
         window.closeHotkeysModal();
@@ -1228,11 +1271,21 @@ export default function initializeTerminal(cms) {
       if (editable) return;
 
       var hkOpen = document.getElementById('hotkeys-modal')?.classList.contains('active');
-      if (hkOpen) {
-        var hkDir = getDirection(e);
-        if (hkDir && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      var legalOpen = document.getElementById('legal-modal')?.classList.contains('active');
+      if (hkOpen || legalOpen) {
+        if (e.key === 'PageDown' || e.key === 'PageUp') {
+          var modalScroller = getActiveScrollContainer(document.activeElement);
+          if (modalScroller) {
+            e.preventDefault();
+            var modalPageDelta = Math.round(modalScroller.clientHeight * 0.72);
+            scrollContainerBy(modalScroller, e.key === 'PageDown' ? modalPageDelta : -modalPageDelta);
+          }
+          return;
+        }
+        var modalDir = getDirection(e);
+        if (modalDir && !e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();
-          moveFocusInDirection(hkDir);
+          moveFocusInDirection(modalDir);
         }
         return;
       }
@@ -2742,7 +2795,8 @@ export default function initializeTerminal(cms) {
         t.closest('.weapon-card') ||
         t.closest('.mission-hd') ||
         t.closest('.squad-card') ||
-        t.closest('.modal-close')
+        t.closest('.modal-close') ||
+        t.closest('#legal-credits-btn')
       ) {
         return;
       }
@@ -2788,7 +2842,7 @@ export default function initializeTerminal(cms) {
     document.addEventListener('mouseover', function (e) {
       if (sfx.isMuted() || e.target === lastRawTarget) return;
       lastRawTarget = e.target;
-      var item = e.target.closest('.nav-item, .sidebar-toggle, .reboot-btn, .armor-node, .ni-btn, .ammo-tab, .squad-card, .weapon-card, .astro-pin, .astro-btn, .ah-qbtn, .bio-node, .bx-btn, .dna-tab, .vc-btn, .crs-btn, .clr-btn, .mnemo-tab-btn, .sr-step-btn, .sr-encrypt-btn');
+      var item = e.target.closest('.nav-item, .sidebar-toggle, .reboot-btn, .legal-trigger-btn, .legal-link, .armor-node, .ni-btn, .ammo-tab, .squad-card, .weapon-card, .astro-pin, .astro-btn, .ah-qbtn, .bio-node, .bx-btn, .dna-tab, .vc-btn, .crs-btn, .clr-btn, .mnemo-tab-btn, .sr-step-btn, .sr-encrypt-btn');
       if (item && item !== lastHovered) {
         lastHovered = item;
         sfx.hoverTick();
